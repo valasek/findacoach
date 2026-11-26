@@ -24,6 +24,13 @@ Fix delete user without cascading deleting service
 
 `kamal deploy`
 
+After updating Tailwind on an ARM machine, check that the compiler runs in the
+amd64 production image before deploying. This builds locally without pushing:
+
+```sh
+docker buildx build --platform linux/amd64 .
+```
+
 And optional:
 
 ```sh

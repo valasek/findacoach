@@ -16,6 +16,8 @@ gem "turbo-rails"
 gem "stimulus-rails"
 # Use Tailwind CSS [https://github.com/rails/tailwindcss-rails]
 gem "tailwindcss-rails"
+# 4.3.4's bundled Bun aborts under QEMU when building the amd64 production image.
+gem "tailwindcss-ruby", "!= 4.3.4"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 # Active Support 8.1 passes JSON parser options as a positional hash
