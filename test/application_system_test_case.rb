@@ -1,6 +1,14 @@
 require "test_helper"
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
+  # Chrome 158 rejects the wildcard origin in Capybara 3.40 reset!.
+  # Close the browser before Rails resets sessions so each test gets a clean profile.
+  def after_teardown
+    Capybara.current_session.driver.quit
+  ensure
+    super
+  end
+
   if ENV["CAPYBARA_SERVER_PORT"]
     served_by host: "rails-app", port: ENV["CAPYBARA_SERVER_PORT"]
 

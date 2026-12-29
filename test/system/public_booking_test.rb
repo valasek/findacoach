@@ -30,7 +30,7 @@ class PublicBookingTest < ApplicationSystemTestCase
     )
 
     with_available_slots([ slot ]) do
-      visit coach_homepage_url(username: profile.username)
+      visit_booking_page(profile)
       assert_selector "[data-booking-target='contact'].hidden", visible: :all
       assert_no_button "Show times"
       find("input[name='booking_request[starts_at]']", match: :first).choose
@@ -80,7 +80,7 @@ class PublicBookingTest < ApplicationSystemTestCase
 
     with_available_slots(slots) do
       page.current_window.resize_to(375, 812)
-      visit coach_homepage_url(username: profile.username)
+      visit_booking_page(profile)
       assert_selector "details[open]", count: 1
       assert_selector "details:not([open])", count: 1
       assert_text "1 time"
@@ -96,10 +96,22 @@ class PublicBookingTest < ApplicationSystemTestCase
       assert_field "Session length", with: "30"
       assert_in_delta position, page.evaluate_script("window.scrollY"), 80
 
-      find("select[name='timezone'] option[value='Europe/Prague']").select_option
-      assert_current_path(/timezone=Europe%2FPrague/)
-      assert_field "Your timezone", with: "Europe/Prague"
+      zone = find_field("Your timezone").value == "Europe/Prague" ? "Europe/London" : "Europe/Prague"
+      find("select[name='timezone'] option[value='#{zone}']").select_option
+      assert_current_path(/timezone=#{Regexp.escape(CGI.escape(zone))}/)
+      assert_field "Your timezone", with: zone
       assert_in_delta position, page.evaluate_script("window.scrollY"), 80
     end
   end
+
+  private
+    def visit_booking_page(profile)
+      visit coach_homepage_url(username: profile.username)
+      # Timezone detection submits a debounced Turbo request. Wait for the
+      # replacement form before selecting a slot or changing the filters.
+      zone = page.evaluate_script("Intl.DateTimeFormat().resolvedOptions().timeZone")
+      options = page.evaluate_script("Array.from(document.querySelectorAll('select[name=timezone] option'), option => option.value)")
+      zone = "UTC" unless options.include?(zone)
+      assert_field "booking_request_visitor_timezone", type: "hidden", with: zone, visible: :all
+    end
 end
