@@ -1,53 +1,59 @@
 require "application_system_test_case"
+require "warden/test/helpers"
 
 class SessionsTest < ApplicationSystemTestCase
+  include Warden::Test::Helpers
+
   setup do
+    @client = clients(:oneC)
     @session = sessions(:oneS)
+    login_as users(:oneU), scope: :user
   end
 
-  test "visiting the index" do
-    visit sessions_url
-    assert_selector "h1", text: "Sessions"
+  teardown { Warden.test_reset! }
+
+  test "the client page lists sessions for that client" do
+    visit client_url(@client)
+    assert_selector "h2", text: "Sessions"
+    assert_link href: client_session_path(@client, @session)
+    assert_no_link href: client_session_path(clients(:twoC), sessions(:twoS))
   end
 
-  test "should create session" do
-    visit sessions_url
-    click_on "New session"
+  test "create a session for a client" do
+    visit clients_url
+    click_link "Add session", href: new_client_session_path(@client, source: "index")
+    fill_in "Date", with: Date.current
+    fill_in "Duration", with: "1.5"
+    select @session.service.name, from: "session_service_id"
+    fill_in "Notes", with: "New appointment"
+    click_on "Save"
 
-    fill_in "Client", with: @session.client_id
-    fill_in "Date", with: @session.date
-    fill_in "Duration", with: @session.duration
-    check "Group" if @session.group
-    fill_in "Group size", with: @session.group_size
-    fill_in "Notes", with: @session.notes
-    check "Paid" if @session.paid
-    click_on "Create Session"
-
-    assert_text "Session was successfully created"
-    click_on "Back"
+    assert_current_path client_path(@client)
+    session = @client.sessions.find_by!(notes: "New appointment")
+    assert_equal 1.5, session.duration
+    assert_link href: client_session_path(@client, session)
   end
 
-  test "should update Session" do
-    visit session_url(@session)
-    click_on "Edit this session", match: :first
+  test "update a session" do
+    visit client_session_url(@client, @session)
+    find("details.dropdown summary").click
+    click_link "Edit", href: edit_client_session_path(@client, @session)
+    check "Paid"
+    fill_in "Notes", with: "Updated appointment"
+    click_on "Save"
 
-    fill_in "Client", with: @session.client_id
-    fill_in "Date", with: @session.date
-    fill_in "Duration", with: @session.duration
-    check "Group" if @session.group
-    fill_in "Group size", with: @session.group_size
-    fill_in "Notes", with: @session.notes
-    check "Paid" if @session.paid
-    click_on "Update Session"
-
-    assert_text "Session was successfully updated"
-    click_on "Back"
+    assert_current_path client_path(@client)
+    assert_predicate @session.reload, :paid?
+    assert_equal "Updated appointment", @session.notes
   end
 
-  test "should destroy Session" do
-    visit session_url(@session)
-    accept_confirm { click_on "Destroy this session", match: :first }
+  test "delete a session without deleting its client" do
+    visit client_session_url(@client, @session)
+    find("details.dropdown summary").click
+    accept_confirm { click_button "Delete" }
 
-    assert_text "Session was successfully removed"
+    assert_current_path client_path(@client)
+    assert_not Session.exists?(@session.id)
+    assert Client.exists?(@client.id)
   end
 end
