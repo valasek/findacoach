@@ -83,7 +83,6 @@ asset_path: /rails/public/assets
 # Configure the image builder.
 builder:
   arch: amd64
-  driver: docker
   args:
     RUBY_VERSION: <%= File.read(".ruby-version").strip.sub(/^ruby-/, "") %>
 
