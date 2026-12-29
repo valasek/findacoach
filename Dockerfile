@@ -10,7 +10,8 @@
 # Ruby version is injected at build time from .ruby-version.
 # Keep a default so BuildKit lint can always resolve the FROM image.
 ARG RUBY_VERSION=4.0.10
-FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
+# Match Kicoma's Debian release for emulated AMD64 builds on ARM64 hosts.
+FROM docker.io/library/ruby:$RUBY_VERSION-slim-bookworm AS base
 
 # Rails app lives here
 WORKDIR /rails
