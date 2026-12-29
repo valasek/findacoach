@@ -10,6 +10,7 @@
 # Ruby version is injected at build time from .ruby-version.
 # Keep a default so BuildKit lint can always resolve the FROM image.
 ARG RUBY_VERSION=4.0.10
+
 # Match Kicoma's Debian release for emulated AMD64 builds on ARM64 hosts.
 FROM docker.io/library/ruby:$RUBY_VERSION-slim-bookworm AS base
 
@@ -42,11 +43,8 @@ RUN apt-get update -qq && \
 # Install application gems
 COPY Gemfile Gemfile.lock ./
 
-# Install the exact Bundler version declared in Gemfile.lock
-RUN BUNDLER_VERSION=$(awk '/^BUNDLED WITH/{getline; gsub(/^ +/,""); print $0}' Gemfile.lock) && \
-    gem install bundler -v "${BUNDLER_VERSION}" && \
-    bundle install && \
-    rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
+RUN --mount=type=bind,source=bin/docker-bundle-install,target=/tmp/docker-bundle-install \
+    sh /tmp/docker-bundle-install && \
     bundle exec bootsnap precompile --gemfile
 
 # Copy application code
@@ -57,11 +55,24 @@ RUN bundle exec bootsnap precompile app/ lib/
 # Temporarily make app precompile non-blocking
 # RUN bundle exec bootsnap precompile app/ lib/ || echo "Skipping app bootsnap precompile"
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+# Precompile all Rails assets natively to avoid Ruby and Bun crashes under QEMU.
+FROM --platform=$BUILDPLATFORM docker.io/library/ruby:$RUBY_VERSION-slim-bookworm AS assets
+WORKDIR /rails
+ENV RAILS_ENV="production" \
+    BUNDLE_DEPLOYMENT="1" \
+    BUNDLE_PATH="/usr/local/bundle" \
+    BUNDLE_WITHOUT="development"
+
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y build-essential git libyaml-dev pkg-config && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+
+COPY Gemfile Gemfile.lock ./
+RUN --mount=type=bind,source=bin/docker-bundle-install,target=/tmp/docker-bundle-install \
+    sh /tmp/docker-bundle-install
+
+COPY . .
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
-
-
-
 
 # Final stage for app image
 FROM base
@@ -69,11 +80,14 @@ FROM base
 # Copy built artifacts: gems, application
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /rails /rails
+COPY --from=assets /rails/public/assets /rails/public/assets
 
 # Run and own only the runtime files as a non-root user for security
-RUN groupadd --system --gid 1000 rails && \
-    useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
-    chown -R rails:rails db log storage tmp
+# Declare the locked container account without running groupadd under QEMU.
+RUN printf '%s\n' 'rails:!:1000:' >> /etc/group && \
+    printf '%s\n' 'rails:!:1000:1000::/home/rails:/bin/bash' >> /etc/passwd && \
+    cp -R /etc/skel /home/rails && \
+    chown -R 1000:1000 /home/rails db log storage tmp
 USER 1000:1000
 
 # Entrypoint prepares the database.
