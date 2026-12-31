@@ -101,14 +101,14 @@ GEM
       turbo_power (>= 0.6.0)
       view_component (>= 3.7.0)
       zeitwerk (>= 2.6.12)
-    avo-icons (1.5.0)
+    avo-icons (1.6.0)
       inline_svg
     base64 (0.3.0)
     bcrypt (3.1.22)
     bcrypt_pbkdf (1.1.2)
     bigdecimal (4.1.4)
     bindex (0.8.1)
-    bootsnap (1.27.1)
+    bootsnap (1.27.2)
       msgpack (~> 1.5)
     brakeman (8.1.1)
       racc
@@ -205,7 +205,7 @@ GEM
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
     json (2.21.2)
-    jwt (3.6.0)
+    jwt (3.6.1)
       base64
     kamal (2.13.0)
       activesupport (>= 7.0)
@@ -328,7 +328,7 @@ GEM
     openssl (4.1.0)
     orm_adapter (0.5.0)
     ostruct (0.6.3)
-    pagy (43.9.0)
+    pagy (43.9.1)
       json
       uri
       yaml
@@ -417,7 +417,7 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    regexp_parser (2.14.0)
+    regexp_parser (2.14.2)
     reline (0.8.0)
       io-console (~> 0.9)
     responders (3.2.1)
@@ -457,7 +457,7 @@ GEM
     rubyXL (3.5.0)
       nokogiri (>= 1.10.8)
       rubyzip (>= 3.2.2)
-    rubyzip (3.10.1)
+    rubyzip (3.10.2)
     securerandom (0.4.1)
     selenium-webdriver (4.55.0)
       base64 (~> 0.2)
