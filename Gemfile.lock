@@ -204,7 +204,7 @@ GEM
     jbuilder (2.15.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
-    json (2.21.2)
+    json (3.3.2)
     jwt (3.6.1)
       base64
     kamal (2.13.0)
@@ -587,7 +587,7 @@ DEPENDENCIES
   icalendar-recurrence
   importmap-rails
   jbuilder
-  json (< 3)
+  json (< 4)
   kamal
   kaminari
   omniauth
